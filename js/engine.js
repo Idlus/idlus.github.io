@@ -3748,6 +3748,7 @@
   E.FIND_CHANCE = 0.01;
   /* 2.1.37 : gravures des outils (js/outils.js) : trouvailles, filons et XP de métier ; Maîtrise des ressources (étoiles) */
   E.tgravFx = () => ({ find: 0, filon: 0, xp: 0 });
+  E.tgravCraftXp = () => 0; // 3.2.0.2 : gravure Savant sur l'artisanat (js/outils.js)
   E.findChance = (S, job) => E.FIND_CHANCE * (1 + E.tgravFx(S, job).find);
   E.resMastMult = () => 1;
   E.resMastAdd = () => {};
@@ -3883,7 +3884,7 @@
   E.JOB_REN_MAX = 10; E.JOB_REN_XP = 0.3;
   E.craftRen = (S, job) => Math.max(0, Math.min(E.JOB_REN_MAX, (S.crafts && S.crafts[job] && S.crafts[job].ren) || 0));
   E.craftRenFloor = (S, job) => Math.min(1, E.craftRen(S, job) / E.JOB_REN_MAX);
-  E.craftXpOf = (S, job, req, base) => Math.max(1, Math.round(base * E.craftXpMult(S, job, req) * E.craftBoost(S, job) * (1 + E.JOB_REN_XP * E.craftRen(S, job))));
+  E.craftXpOf = (S, job, req, base) => Math.max(1, Math.round(base * E.craftXpMult(S, job, req) * E.craftBoost(S, job) * (1 + E.JOB_REN_XP * E.craftRen(S, job)) * (1 + E.tgravCraftXp(S))));
   /* les options de jet d'un objet fabriqué : le plancher de la renaissance, ou celui du Galet s'il est plus haut */
   const craftRoll = (S, job, roll) => { const f = E.craftRenFloor(S, job); if (!f) return roll || {}; const o = Object.assign({}, roll || {}); o.floor = Math.max(o.floor || 0, f); return o; };
   E.galetFx = () => "Galet inconnu."; // 1.0.6 : bonus d'un Galet ajouté à la fabrication (js/koli.js)

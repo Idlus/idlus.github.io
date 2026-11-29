@@ -1,6 +1,14 @@
 {
-  "version": "3.2.0.1",
+  "version": "3.2.0.2",
   "versions": [
+    {
+      "v": "3.2.0.2",
+      "name": "Savant à l'atelier",
+      "items": [
+        "La gravure d'outil Savant compte aussi pour les métiers d'artisanat : chaque fabrication gagne +15 % d'XP par gravure Savant de ton outil de récolte le plus gravé Savant (jusqu'à +90 % avec 6 gravures sur le même outil)",
+        "Le bonus s'affiche sous la quantité à fabriquer, à côté de l'XP gagnée"
+      ]
+    },
     {
       "v": "3.2.0.1",
       "name": "Défi d'adieu relevé",

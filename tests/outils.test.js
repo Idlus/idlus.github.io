@@ -43,6 +43,14 @@ for (const j of Object.keys(E.TOOL_TIERS)) {
   const back = E.deserialize ? E.deserialize(E.serialize(S)) : JSON.parse(E.serialize(S));
   assert.deepStrictEqual((back.tgrav || {}).paysan, S.tgrav.paysan, "gravures sauvegardées"); }
 
+// 3.2.0.2 : la gravure Savant compte pour l'artisanat (meilleur outil, pas la somme)
+{ const S = E.newState("GC", "iop"); S.crafts.tailleur.lvl = 50;
+  const x0 = E.craftXpOf(S, "tailleur", 50, 200); assert.strictEqual(E.tgravCraftXp(S), 0);
+  S.tgrav = { paysan: ["sav", "sav", null, null, null, null], bucheron: ["sav", "pro", null, null, null, null] };
+  assert.ok(Math.abs(E.tgravCraftXp(S) - 0.3) < 1e-12, "outil le plus Savant : 2 gravures = +30 %");
+  assert.strictEqual(E.craftXpOf(S, "tailleur", 50, 200), Math.max(1, Math.round(x0 / 1 * 1.3)), "+30 % d'XP de fabrication");
+  S.tgrav.mineur = Array(6).fill("sav"); assert.ok(Math.abs(E.tgravCraftXp(S) - 0.9) < 1e-12, "+90 % au plus"); }
+
 // pierres de gravure : butin rare, seulement au-delà du niveau 20 / 80
 { const S = E.newState("D", "iop"); let small = 0, big = 0;
   for (let i = 0; i < 300000; i++) { const o = { res: {} }; E.tgravDrop(S, [{ lvl: 100 }], { offline: true }, o); for (const r in o.res) (RES[r].lvl >= 80 ? big++ : small++); }

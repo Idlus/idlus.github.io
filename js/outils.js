@@ -21,7 +21,7 @@
   E.TGRAV = {
     pro: { name: "Prospecteur", fx: { find: 1 }, desc: "Trouvailles 2 fois plus fréquentes : environ +4 % de ressources et plus d'Éclats de trouvaille.", stone: ["Gravure de Secousse", "Gravure de Séisme"], icon: 15214 },
     sou: { name: "Sourcier", fx: { filon: 0.5 }, desc: "Filons 50 % plus fréquents : environ +3 % de ressources.", stone: ["Gravure de Crachin", "Gravure de Tsunami"], icon: 15211 },
-    sav: { name: "Savant", fx: { xp: 0.15 }, desc: "+15 % d'XP de métier.", stone: ["Gravure d'Étincelle", "Gravure d'Incendie"], icon: 15212 },
+    sav: { name: "Savant", fx: { xp: 0.15 }, desc: "+15 % d'XP de métier. Compte aussi pour l'artisanat : tous les métiers d'artisanat gagnent le bonus Savant de ton outil le plus gravé Savant.", stone: ["Gravure d'Étincelle", "Gravure d'Incendie"], icon: 15212 },
   };
   E.TGRAV_ORDER = ["pro", "sou", "sav"];
   // pierres de gravure : petites (gravures des niveaux 5 à 15), grandes (20 à 30)
@@ -30,6 +30,10 @@
   E.tgravStone = (k, lv) => E.TGRAV[k].stone[lv >= 20 ? 1 : 0];
   E.tgravOf = (S, job) => (S.tgrav && Array.isArray(S.tgrav[job]) ? S.tgrav[job] : []);
   E.tgravFx = (S, job) => { const f = { find: 0, filon: 0, xp: 0 }; for (const k of E.tgravOf(S, job)) { const G = k && E.TGRAV[k]; if (G) for (const x in G.fx) f[x] += G.fx[x]; } return f; };
+  /* 3.2.0.2 (Mathis, 29/11 : « ajoute pour les métiers de craft aussi ») : l'artisanat profite de l'outil le plus Savant,
+     soit +15 % d'XP de fabrication par gravure Savant de cet outil (+90 % au plus). Le meilleur outil plutôt que la somme :
+     5 outils × 6 gravures feraient +450 %, et la règle reste simple à lire. */
+  E.tgravCraftXp = (S) => { let m = 0; for (const j in GATHER_JOBS) m = Math.max(m, E.tgravFx(S, j).xp); return m; };
   /* grave (ou regrave) l'emplacement i (0 à 5) de l'outil du métier job ; une pierre est consommée à chaque fois */
   E.engrave = (S, job, i, k) => {
     if (!GATHER_JOBS[job]) return "Métier inconnu.";

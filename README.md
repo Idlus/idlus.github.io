@@ -10,6 +10,10 @@ Vos héros combattent automatiquement : à vous d'optimiser leur équipement, le
 La version de test (`/beta/`) est fermée depuis le 14/10/2026 : l'adresse renvoie vers le jeu (un lien `?code=` suit) et son service worker se désinstalle. La partie de test se lance depuis le panel admin du jeu public.
 
 
+## 3.2.0.2 « Savant à l'atelier »
+
+- Demande de Mathis (29/11, « ajoute pour les métiers de craft aussi ») : la gravure Savant (+15 % d'XP par gravure) s'applique aussi à l'XP d'artisanat. Règle : `E.tgravCraftXp` (js/outils.js) = bonus Savant de l'outil de récolte le plus gravé Savant (le meilleur, pas la somme : 5 outils × 6 gravures feraient +450 %), soit +90 % au plus, multiplié dans `E.craftXpOf`. Affiché sur la fiche de recette. Tests : `tests/outils.test.js`.
+
 ## 3.2.0.1 « Défi d'adieu relevé »
 
 - Mathis (25/11, « plus long », choix 7 jours + objectifs doublés) : 600 combats, 10 donjons, 40 boss, 6 coffres, visite de la page ; fin le 2/12 à 12 h.
