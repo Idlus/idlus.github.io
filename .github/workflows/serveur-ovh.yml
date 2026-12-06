@@ -36,7 +36,7 @@ on:
       etape:
         description: "Étape"
         type: choice
-        options: [verifier, vote-cle, vote-cle-ji, installer, copier, bascule, rouvrir, diagnostic, couper-boucle, guildes-zero-essai, guildes-zero, soft-reset-comptage, compensation-fm-essai, compensation-fm, fonctions-limites, wb-retrait-essai, wb-retrait, maitrise-reset-essai, maitrise-reset, bouclier-diagnostic, enquete-joueur, enquete-3-serveurs, enquete-stasis, francois-0411-essai, francois-0411, premiers-dofus, releve-equilibrage, restaurer-justever-essai, restaurer-justever, monocompte-installer, monocompte-remise-zero, monocompte-maj, monocompte-panel, monocompte-fonction, monocompte-separation, monocompte-bouclier-etat, enquete-absence, monocompte-social, rendre-xp-metier-essai, rendre-xp-metier, saison1-installer, saison1-etat, monocompte-saison1, saison1-date, monocompte-campagne, monocompte-builds, panel-parties, codes-suspects, sauvegarde-base, boucle-enquete, chat-par-serveur, jackpot-serveur, hauts-faits-serveur, envois-discord, relais-discord, audit-securite, droits-ecriture, inscription-telephone, consommation, taille-sauvegardes, enquete-sauvegarde-s1, restaurer-eronny-s1-essai, restaurer-eronny-s1, alleger-services, rallumer-services, chantier-installer, hdv-fermer, breche-zero-essai, breche-zero, export-final, fermeture]
+        options: [verifier, vote-cle, vote-cle-ji, installer, copier, bascule, rouvrir, diagnostic, couper-boucle, guildes-zero-essai, guildes-zero, soft-reset-comptage, compensation-fm-essai, compensation-fm, fonctions-limites, wb-retrait-essai, wb-retrait, maitrise-reset-essai, maitrise-reset, bouclier-diagnostic, enquete-joueur, enquete-3-serveurs, enquete-stasis, francois-0411-essai, francois-0411, premiers-dofus, releve-equilibrage, restaurer-justever-essai, restaurer-justever, monocompte-installer, monocompte-remise-zero, monocompte-maj, monocompte-panel, monocompte-fonction, monocompte-separation, monocompte-bouclier-etat, enquete-absence, monocompte-social, rendre-xp-metier-essai, rendre-xp-metier, saison1-installer, saison1-etat, monocompte-saison1, saison1-date, monocompte-campagne, monocompte-builds, panel-parties, codes-suspects, sauvegarde-base, boucle-enquete, chat-par-serveur, jackpot-serveur, hauts-faits-serveur, envois-discord, relais-discord, audit-securite, droits-ecriture, inscription-telephone, consommation, taille-sauvegardes, enquete-sauvegarde-s1, restaurer-eronny-s1-essai, restaurer-eronny-s1, alleger-services, rallumer-services, chantier-installer, hdv-fermer, breche-zero-essai, breche-zero, export-final, fermeture, suppression]
         default: verifier
       pseudo:
         description: "Pseudo du joueur (étapes enquete-joueur et rendre-xp-metier)"
@@ -955,6 +955,10 @@ jobs:
           bash tools/serveur/vps_sql.sh commande "docker compose stop db >/dev/null 2>&1; docker compose ps -a --format '{{.Service}} {{.Status}}' | sort; echo; echo \"Diablofus : \$(systemctl is-active diablofus)\"; curl -s -m 10 http://127.0.0.1:3100/sante | head -c 300; echo"
           curl -s -m 15 -o /dev/null -w "API Idlus (doit échouer) : %{http_code}\n" https://159-173-129-109.sslip.io/rest/v1/ || true
           curl -s -m 15 https://api.diablofus.com/sante | head -c 300; echo
+      - name: Suppression définitive d'Idlus sur le serveur (Mathis 06/12 20:33 « supprime », liste exacte donnée avant)
+        # Base, sauvegardes, serveur Supabase d'Idlus, relais et crons. Jamais Diablofus (tools/serveur/suppression.sh).
+        if: inputs.etape == 'suppression'
+        run: bash tools/serveur/vps_sql.sh commande "$(cat tools/serveur/suppression.sh)"
       - name: Sauvegarde complète de la base (avant une installation SQL)
         # 04/11/2026 : les installations de fonctions et de schéma SQL sont autorisées par Mathis « tests passés, sauvegarde de la base avant ».
         if: inputs.etape == 'sauvegarde-base'
