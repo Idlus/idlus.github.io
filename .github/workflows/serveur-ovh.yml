@@ -36,7 +36,7 @@ on:
       etape:
         description: "Étape"
         type: choice
-        options: [verifier, vote-cle, vote-cle-ji, installer, copier, bascule, rouvrir, diagnostic, couper-boucle, guildes-zero-essai, guildes-zero, soft-reset-comptage, compensation-fm-essai, compensation-fm, fonctions-limites, wb-retrait-essai, wb-retrait, maitrise-reset-essai, maitrise-reset, bouclier-diagnostic, enquete-joueur, enquete-3-serveurs, enquete-stasis, francois-0411-essai, francois-0411, premiers-dofus, releve-equilibrage, restaurer-justever-essai, restaurer-justever, monocompte-installer, monocompte-remise-zero, monocompte-maj, monocompte-panel, monocompte-fonction, monocompte-separation, monocompte-bouclier-etat, enquete-absence, monocompte-social, rendre-xp-metier-essai, rendre-xp-metier, saison1-installer, saison1-etat, monocompte-saison1, saison1-date, monocompte-campagne, monocompte-builds, panel-parties, codes-suspects, sauvegarde-base, boucle-enquete, chat-par-serveur, jackpot-serveur, hauts-faits-serveur, envois-discord, relais-discord, audit-securite, droits-ecriture, inscription-telephone, consommation, taille-sauvegardes, enquete-sauvegarde-s1, restaurer-eronny-s1-essai, restaurer-eronny-s1, alleger-services, rallumer-services, chantier-installer, hdv-fermer, breche-zero-essai, breche-zero, export-final]
+        options: [verifier, vote-cle, vote-cle-ji, installer, copier, bascule, rouvrir, diagnostic, couper-boucle, guildes-zero-essai, guildes-zero, soft-reset-comptage, compensation-fm-essai, compensation-fm, fonctions-limites, wb-retrait-essai, wb-retrait, maitrise-reset-essai, maitrise-reset, bouclier-diagnostic, enquete-joueur, enquete-3-serveurs, enquete-stasis, francois-0411-essai, francois-0411, premiers-dofus, releve-equilibrage, restaurer-justever-essai, restaurer-justever, monocompte-installer, monocompte-remise-zero, monocompte-maj, monocompte-panel, monocompte-fonction, monocompte-separation, monocompte-bouclier-etat, enquete-absence, monocompte-social, rendre-xp-metier-essai, rendre-xp-metier, saison1-installer, saison1-etat, monocompte-saison1, saison1-date, monocompte-campagne, monocompte-builds, panel-parties, codes-suspects, sauvegarde-base, boucle-enquete, chat-par-serveur, jackpot-serveur, hauts-faits-serveur, envois-discord, relais-discord, audit-securite, droits-ecriture, inscription-telephone, consommation, taille-sauvegardes, enquete-sauvegarde-s1, restaurer-eronny-s1-essai, restaurer-eronny-s1, alleger-services, rallumer-services, chantier-installer, hdv-fermer, breche-zero-essai, breche-zero, export-final, fermeture]
         default: verifier
       pseudo:
         description: "Pseudo du joueur (étapes enquete-joueur et rendre-xp-metier)"
@@ -914,12 +914,17 @@ jobs:
             exit 1
           done
           bash tools/serveur/vps_sql.sh lecture "select count(*) filter (where privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')) ecritures_restantes, string_agg(distinct table_schema || '.' || table_name || ':' || privilege_type, ' ') filter (where privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')) lesquelles from information_schema.role_table_grants where grantee in ('anon', 'authenticated') and table_schema in ('public', 's1', 'mono')"
+      - name: Fermeture d'Idlus, ce soir 20 h (Mathis 06/12 « Fermeture totale » + « Ce soir à 20 h ») — rien n'est supprimé
+        # Accès des joueurs coupé, crons mis de côté, paliers Vétéran figés pour Diablofus (tools/serveur/fermeture.sh).
+        # Puis l'étape suivante fait la copie finale chiffrée de la base, et la dernière arrête la base.
+        if: inputs.etape == 'fermeture'
+        run: bash tools/serveur/vps_sql.sh commande "$(cat tools/serveur/fermeture.sh)"
       - name: Export final complet de la base (fermeture d'Idlus, 06/12, lecture seule)
         # Mathis 06/12 : fermeture totale d'Idlus, la base sera supprimée APRÈS un export complet gardé hors du serveur.
         # Lecture seule : pg_dumpall de toute la base + réglages du serveur Supabase (sans les données brutes de Postgres).
         # Le dépôt est public : l'export est chiffré (clé AES au hasard, elle-même chiffrée avec tools/serveur/export_final_public.pem,
         # la clé privée n'est que chez Mathis). Artefact gardé 5 jours, le temps de le copier sur son PC.
-        if: inputs.etape == 'export-final'
+        if: inputs.etape == 'export-final' || inputs.etape == 'fermeture'
         run: |
           set -euo pipefail
           echo "== Ce que contient la base (schémas et lignes estimées)"
@@ -938,12 +943,18 @@ jobs:
           unset K; rm -rf "$RUNNER_TEMP/exp"; ls -l "$RUNNER_TEMP/out"
           bash tools/serveur/vps_sql.sh commande "rm -rf /var/tmp/idlus-export; echo export temporaire effacé du serveur"
       - uses: actions/upload-artifact@v4
-        if: inputs.etape == 'export-final'
+        if: inputs.etape == 'export-final' || inputs.etape == 'fermeture'
         with:
-          name: idlus-export-final
+          name: idlus-export-${{ inputs.etape }}
           path: ${{ runner.temp }}/out/
           retention-days: 5
           compression-level: 0
+      - name: Fermeture, base arrêtée après la copie (les données restent sur le disque, rien n'est supprimé)
+        if: inputs.etape == 'fermeture'
+        run: |
+          bash tools/serveur/vps_sql.sh commande "docker compose stop db >/dev/null 2>&1; docker compose ps -a --format '{{.Service}} {{.Status}}' | sort; echo; echo \"Diablofus : \$(systemctl is-active diablofus)\"; curl -s -m 10 http://127.0.0.1:3100/sante | head -c 300; echo"
+          curl -s -m 15 -o /dev/null -w "API Idlus (doit échouer) : %{http_code}\n" https://159-173-129-109.sslip.io/rest/v1/ || true
+          curl -s -m 15 https://api.diablofus.com/sante | head -c 300; echo
       - name: Sauvegarde complète de la base (avant une installation SQL)
         # 04/11/2026 : les installations de fonctions et de schéma SQL sont autorisées par Mathis « tests passés, sauvegarde de la base avant ».
         if: inputs.etape == 'sauvegarde-base'
