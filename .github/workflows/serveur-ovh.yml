@@ -36,7 +36,7 @@ on:
       etape:
         description: "Étape"
         type: choice
-        options: [verifier, vote-cle, vote-cle-ji, installer, copier, bascule, rouvrir, diagnostic, couper-boucle, guildes-zero-essai, guildes-zero, soft-reset-comptage, compensation-fm-essai, compensation-fm, fonctions-limites, wb-retrait-essai, wb-retrait, maitrise-reset-essai, maitrise-reset, bouclier-diagnostic, enquete-joueur, enquete-3-serveurs, enquete-stasis, francois-0411-essai, francois-0411, premiers-dofus, releve-equilibrage, restaurer-justever-essai, restaurer-justever, monocompte-installer, monocompte-remise-zero, monocompte-maj, monocompte-panel, monocompte-fonction, monocompte-separation, monocompte-bouclier-etat, enquete-absence, monocompte-social, rendre-xp-metier-essai, rendre-xp-metier, saison1-installer, saison1-etat, monocompte-saison1, saison1-date, monocompte-campagne, monocompte-builds, panel-parties, codes-suspects, sauvegarde-base, boucle-enquete, chat-par-serveur, jackpot-serveur, hauts-faits-serveur, envois-discord, relais-discord, audit-securite, droits-ecriture, inscription-telephone, consommation, taille-sauvegardes, enquete-sauvegarde-s1, restaurer-eronny-s1-essai, restaurer-eronny-s1, alleger-services, rallumer-services, chantier-installer, hdv-fermer, breche-zero-essai, breche-zero]
+        options: [verifier, vote-cle, vote-cle-ji, installer, copier, bascule, rouvrir, diagnostic, couper-boucle, guildes-zero-essai, guildes-zero, soft-reset-comptage, compensation-fm-essai, compensation-fm, fonctions-limites, wb-retrait-essai, wb-retrait, maitrise-reset-essai, maitrise-reset, bouclier-diagnostic, enquete-joueur, enquete-3-serveurs, enquete-stasis, francois-0411-essai, francois-0411, premiers-dofus, releve-equilibrage, restaurer-justever-essai, restaurer-justever, monocompte-installer, monocompte-remise-zero, monocompte-maj, monocompte-panel, monocompte-fonction, monocompte-separation, monocompte-bouclier-etat, enquete-absence, monocompte-social, rendre-xp-metier-essai, rendre-xp-metier, saison1-installer, saison1-etat, monocompte-saison1, saison1-date, monocompte-campagne, monocompte-builds, panel-parties, codes-suspects, sauvegarde-base, boucle-enquete, chat-par-serveur, jackpot-serveur, hauts-faits-serveur, envois-discord, relais-discord, audit-securite, droits-ecriture, inscription-telephone, consommation, taille-sauvegardes, enquete-sauvegarde-s1, restaurer-eronny-s1-essai, restaurer-eronny-s1, alleger-services, rallumer-services, chantier-installer, hdv-fermer, breche-zero-essai, breche-zero, export-final]
         default: verifier
       pseudo:
         description: "Pseudo du joueur (étapes enquete-joueur et rendre-xp-metier)"
@@ -914,6 +914,36 @@ jobs:
             exit 1
           done
           bash tools/serveur/vps_sql.sh lecture "select count(*) filter (where privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')) ecritures_restantes, string_agg(distinct table_schema || '.' || table_name || ':' || privilege_type, ' ') filter (where privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')) lesquelles from information_schema.role_table_grants where grantee in ('anon', 'authenticated') and table_schema in ('public', 's1', 'mono')"
+      - name: Export final complet de la base (fermeture d'Idlus, 06/12, lecture seule)
+        # Mathis 06/12 : fermeture totale d'Idlus, la base sera supprimée APRÈS un export complet gardé hors du serveur.
+        # Lecture seule : pg_dumpall de toute la base + réglages du serveur Supabase (sans les données brutes de Postgres).
+        # Le dépôt est public : l'export est chiffré (clé AES au hasard, elle-même chiffrée avec tools/serveur/export_final_public.pem,
+        # la clé privée n'est que chez Mathis). Artefact gardé 5 jours, le temps de le copier sur son PC.
+        if: inputs.etape == 'export-final'
+        run: |
+          set -euo pipefail
+          echo "== Ce que contient la base (schémas et lignes estimées)"
+          bash tools/serveur/vps_sql.sh lecture "select n.nspname as schema, count(*) as tables, sum(c.reltuples)::bigint as lignes, pg_size_pretty(sum(pg_total_relation_size(c.oid))) as taille from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and n.nspname not in ('pg_catalog', 'information_schema') group by 1 order by 1"
+          bash tools/serveur/vps_sql.sh lecture "select (select count(*) from auth.users) as comptes, (select count(*) from public.profiles) as profils, (select count(*) from public.saves) as parties_eternel, (select count(*) from s1.saves) as parties_s1, (select count(*) from mono.parties) as parties_mono"
+          echo "== Copie sur le serveur"
+          bash tools/serveur/vps_sql.sh commande "set -euo pipefail; d=/var/tmp/idlus-export; rm -rf \$d; mkdir -p \$d; docker exec supabase-db pg_dumpall -U postgres --clean --if-exists | gzip -6 > \$d/idlus-base.sql.gz; gzip -t \$d/idlus-base.sql.gz; tar czf \$d/idlus-serveur-reglages.tgz --exclude=volumes/db/data --exclude=volumes/storage -C /opt/idlus supabase; ls -lh \$d; sha256sum \$d/*; chown -R $UTIL \$d; chmod 700 \$d"
+          mkdir -p "$RUNNER_TEMP/exp" "$RUNNER_TEMP/out"
+          sshpass -e scp $SSHO "$UTIL@$HOTE:/var/tmp/idlus-export/*" "$RUNNER_TEMP/exp/"
+          ls -l "$RUNNER_TEMP/exp"; (cd "$RUNNER_TEMP/exp" && sha256sum *)
+          echo "== Chiffrement"
+          export K=$(openssl rand -hex 32)
+          for f in "$RUNNER_TEMP"/exp/*; do openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:K -in "$f" -out "$RUNNER_TEMP/out/$(basename "$f").chiffre"; done
+          printf "%s" "$K" | openssl pkeyutl -encrypt -pubin -inkey tools/serveur/export_final_public.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -out "$RUNNER_TEMP/out/cle.chiffree"
+          (cd "$RUNNER_TEMP/exp" && sha256sum *) > "$RUNNER_TEMP/out/empreintes-en-clair.txt"
+          unset K; rm -rf "$RUNNER_TEMP/exp"; ls -l "$RUNNER_TEMP/out"
+          bash tools/serveur/vps_sql.sh commande "rm -rf /var/tmp/idlus-export; echo export temporaire effacé du serveur"
+      - uses: actions/upload-artifact@v4
+        if: inputs.etape == 'export-final'
+        with:
+          name: idlus-export-final
+          path: ${{ runner.temp }}/out/
+          retention-days: 5
+          compression-level: 0
       - name: Sauvegarde complète de la base (avant une installation SQL)
         # 04/11/2026 : les installations de fonctions et de schéma SQL sont autorisées par Mathis « tests passés, sauvegarde de la base avant ».
         if: inputs.etape == 'sauvegarde-base'
