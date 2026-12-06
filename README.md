@@ -3,7 +3,9 @@
 Idle / autobattler inspiré de DOFUS, jouable dans le navigateur (PC et mobile).
 Vos héros combattent automatiquement : à vous d'optimiser leur équipement, leurs sorts et leurs stratégies.
 
-**Jouer :** https://idlus.github.io/ (installable sur téléphone et PC)
+> **Idlus est fermé depuis le dimanche 6 décembre 2026 à 20 h** (choix de Mathis : fermeture totale). https://idlus.github.io/ affiche une page d'adieu qui renvoie vers Diablofus (https://diablofus.com), propose de télécharger la partie restée dans le navigateur et désinstalle l'ancienne appli (`sw.js`). Le code du jeu reste dans l'historique git (dernière version : 3.2.0.2, commit 0161741). Les serveurs en ligne sont arrêtés ; une copie complète de la base est gardée par Mathis hors du serveur. Les codes Vétéran restent valables dans Diablofus (paliers figés sur son serveur).
+
+~~**Jouer :** https://idlus.github.io/~~
 
 **Discord :** https://discord.gg/9ApPgWjPUM
 
